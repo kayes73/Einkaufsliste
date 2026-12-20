@@ -1,0 +1,236 @@
+import { CATEGORIES, parseItems, normalize } from "./parse.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+const FB = "https://www.gstatic.com/firebasejs/13.4.0";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
+
+// ---------- Liste (Haushalt) bestimmen ----------
+function newListId() {
+  const abc = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+  const b = crypto.getRandomValues(new Uint8Array(24));
+  return Array.from(b, (x) => abc[x % abc.length]).join("");
+}
+const urlList = new URLSearchParams(location.search).get("liste");
+if (urlList && /^[A-Za-z0-9]{20,64}$/.test(urlList)) {
+  store.set("listId", urlList);
+  history.replaceState(null, "", location.pathname);
+}
+let listId = store.get("listId");
+if (!listId) { listId = newListId(); store.set("listId", listId); }
+
+let myName = store.get("name") || "";
+const configured = !/DEIN_/.test(firebaseConfig.apiKey);
+
+// ---------- Zustand ----------
+let items = new Map();
+let backend = null; // { save(id, doc), patch(id, ch), remove(id) }
+let lastDel = null;
+let toastTimer;
+
+function setSync(text, ok) { $("synctxt").textContent = text; $("sync").classList.toggle("ok", !!ok); }
+function toast(msg, undo) {
+  $("tmsg").textContent = msg;
+  $("tundo").hidden = !undo;
+  $("toast").hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => ($("toast").hidden = true), undo ? 6000 : 3000);
+}
+
+// ---------- Darstellung ----------
+function row(id, it) {
+  const by = it.by ? (it.by === myName ? "von dir" : `von ${esc(it.by)}`) : "";
+  const via = it.via === "alexa" ? " · über Alexa" : "";
+  return `<li class="${it.done ? "done" : ""}" data-id="${esc(id)}">
+    <button class="chk" data-a="t" aria-label="${esc(it.name)} ${it.done ? "zurück auf die Liste" : "abhaken"}"></button>
+    <div class="it"><div class="nm">${it.qty ? `<span class="q">${esc(it.qty)}</span>` : ""}${esc(it.name)}</div>
+    <div class="by">${by}${via}</div></div>
+    <button class="del" data-a="d" aria-label="${esc(it.name)} löschen">×</button></li>`;
+}
+function render() {
+  const all = [...items.entries()];
+  const open = all.filter(([, i]) => !i.done);
+  const done = all.filter(([, i]) => i.done).sort((a, b) => (b[1].doneAt || 0) - (a[1].doneAt || 0));
+  $("list").innerHTML = CATEGORIES.map((c) => {
+    const r = open.filter(([, i]) => (CATEGORIES.includes(i.cat) ? i.cat : "Sonstiges") === c).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
+    return r.length ? `<div class="cat">${esc(c)}</div><ul>${r.map(([id, i]) => row(id, i)).join("")}</ul>` : "";
+  }).join("");
+  $("donelist").innerHTML = done.map(([id, i]) => row(id, i)).join("");
+  $("donebar").hidden = !done.length;
+  $("dn").textContent = done.length ? `(${done.length})` : "";
+  $("empty").hidden = open.length > 0;
+  document.title = open.length ? `Einkaufsliste (${open.length})` : "Einkaufsliste";
+}
+
+// ---------- Hinzufügen ----------
+async function addFromText(text) {
+  text = String(text || "").trim();
+  if (!text) return;
+  const parsed = parseItems(text);
+  const open = new Set([...items.values()].filter((i) => !i.done).map((i) => normalize(i.name)));
+  const added = [];
+  let skipped = 0;
+  for (const it of parsed) {
+    const k = normalize(it.name);
+    if (open.has(k)) { skipped++; continue; }
+    open.add(k);
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    await backend.save(id, { name: it.name, qty: it.qty, cat: it.cat, by: myName || "", via: "app", done: false, at: Date.now() });
+    added.push(it.name);
+  }
+  if (added.length) $("live").innerHTML = `Hinzugefügt: <b>${esc(added.join(", "))}</b>${skipped ? ` · ${skipped} schon auf der Liste` : ""}`;
+  else $("live").textContent = skipped ? "Steht schon alles drauf." : "Nichts erkannt – versuch's nochmal.";
+  return added.length;
+}
+
+// ---------- Backends ----------
+function localBackend() {
+  const key = "items:" + listId;
+  try { items = new Map(Object.entries(JSON.parse(store.get(key) || "{}"))); } catch { items = new Map(); }
+  const persist = () => { store.set(key, JSON.stringify(Object.fromEntries(items))); render(); };
+  setSync("Nur auf diesem Gerät – Sync einrichten: siehe README");
+  render();
+  return {
+    async save(id, doc) { items.set(id, doc); persist(); },
+    async patch(id, ch) { Object.assign(items.get(id), ch); persist(); },
+    async remove(id) { items.delete(id); persist(); },
+  };
+}
+
+async function firebaseBackend() {
+  const [{ initializeApp }, auth, fs] = await Promise.all([
+    import(`${FB}/firebase-app.js`),
+    import(`${FB}/firebase-auth.js`),
+    import(`${FB}/firebase-firestore.js`),
+  ]);
+  const app = initializeApp(firebaseConfig);
+  let db;
+  try {
+    db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) });
+  } catch {
+    db = fs.getFirestore(app);
+  }
+  await auth.signInAnonymously(auth.getAuth(app));
+  const col = fs.collection(db, "lists", listId, "items");
+  const ref = (id) => fs.doc(col, id);
+  const slow = setTimeout(() => setSync("Verbindung dauert …"), 10000);
+  fs.onSnapshot(col, { includeMetadataChanges: true }, (snap) => {
+    clearTimeout(slow);
+    items = new Map(snap.docs.map((d) => [d.id, d.data()]));
+    render();
+    const pending = snap.metadata.hasPendingWrites || snap.metadata.fromCache;
+    setSync(navigator.onLine ? (pending ? "Synchronisiere …" : "Synchronisiert mit der Familie") : "Offline – wird später synchronisiert", !pending);
+  }, (err) => { clearTimeout(slow); console.error(err); setSync("Sync-Fehler – Regeln/Config prüfen"); });
+  const safe = (p) => p.catch((e) => { console.error(e); toast("Konnte nicht speichern."); });
+  return {
+    save: (id, doc) => { safe(fs.setDoc(ref(id), doc)); return Promise.resolve(); },
+    patch: (id, ch) => { safe(fs.updateDoc(ref(id), ch)); return Promise.resolve(); },
+    remove: (id) => { safe(fs.deleteDoc(ref(id))); return Promise.resolve(); },
+  };
+}
+
+// ---------- Spracheingabe ----------
+function setupSpeech() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    $("live").textContent = "Tipp: Mit dem Mikrofon auf der Handy-Tastatur kannst du auch diktieren.";
+    return;
+  }
+  const mic = $("mic");
+  mic.hidden = false;
+  const rec = new SR();
+  rec.lang = "de-DE";
+  rec.interimResults = true;
+  rec.continuous = false;
+  rec.maxAlternatives = 1;
+  let listening = false, finalText = "";
+  rec.onstart = () => {
+    listening = true; finalText = "";
+    mic.classList.add("on"); mic.setAttribute("aria-label", "Aufnahme beenden");
+    $("live").textContent = "Ich höre zu … z. B. „Milch, Butter und zwei Gurken“";
+  };
+  rec.onresult = (e) => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) finalText += (finalText ? ", " : "") + r[0].transcript;
+      else interim += r[0].transcript;
+    }
+    $("live").innerHTML = `🎙 ${esc(finalText)} <b>${esc(interim)}</b>`;
+  };
+  rec.onerror = (e) => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+      mic.hidden = true;
+      $("live").textContent = "Mikrofon nicht erlaubt – tippen geht weiterhin.";
+    } else if (e.error === "no-speech") {
+      $("live").textContent = "Nichts gehört – nochmal tippen und sprechen.";
+    }
+  };
+  rec.onend = () => {
+    listening = false;
+    mic.classList.remove("on"); mic.setAttribute("aria-label", "Artikel einsprechen");
+    if (finalText) addFromText(finalText);
+  };
+  mic.onclick = () => {
+    if (listening) rec.stop();
+    else { try { rec.start(); } catch {} }
+  };
+}
+
+// ---------- Name ----------
+function showName() { $("whoami").textContent = myName || "(noch kein Name)"; $("name").value = myName; }
+function setName(n) { myName = n.trim().slice(0, 30); store.set("name", myName); showName(); render(); }
+
+// ---------- Ereignisse ----------
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-a]");
+  if (!b) return;
+  const id = b.closest("li").dataset.id;
+  const it = items.get(id);
+  if (!it) return;
+  if (b.dataset.a === "t") backend.patch(id, { done: !it.done, doneAt: Date.now() });
+  else { lastDel = [id, { ...it }]; backend.remove(id); toast(`„${it.name}“ entfernt`, true); }
+});
+$("tundo").onclick = () => { if (lastDel) { backend.save(...lastDel); lastDel = null; $("toast").hidden = true; } };
+$("clear").onclick = () => {
+  const done = [...items.entries()].filter(([, i]) => i.done);
+  done.forEach(([id]) => backend.remove(id));
+  toast(`${done.length} erledigte entfernt`);
+};
+$("addform").onsubmit = (e) => { e.preventDefault(); const v = $("txt").value; $("txt").value = ""; addFromText(v); };
+$("axgo").onclick = async () => {
+  const v = $("ax").value; $("ax").value = "";
+  const n = await addFromText(v);
+  toast(n ? `${n} Artikel von Alexa übernommen` : "Nichts Neues gefunden");
+};
+$("namesave").onclick = () => { setName($("name").value); toast("Name gespeichert"); };
+$("welcomeform").onsubmit = () => setName($("wname").value);
+$("invite").onclick = async () => {
+  const link = `${location.origin}${location.pathname}?liste=${listId}`;
+  const text = "Unsere gemeinsame Einkaufsliste – einfach öffnen und mitmachen:";
+  if (navigator.share) { try { await navigator.share({ title: "Einkaufsliste", text, url: link }); return; } catch (e) { if (e.name === "AbortError") return; } }
+  try { await navigator.clipboard.writeText(link); toast("Einladungslink kopiert – schick ihn der Familie"); }
+  catch { prompt("Diesen Link an die Familie schicken:", link); }
+};
+
+// ---------- Start ----------
+showName();
+render();
+setupSpeech();
+if (!myName && $("welcome").showModal) $("welcome").showModal();
+if (configured) {
+  firebaseBackend().then((b) => (backend = b)).catch((e) => {
+    console.error(e);
+    backend = localBackend();
+    setSync("Keine Verbindung zu Firebase – nur lokal");
+  });
+  backend = { save: async () => toast("Moment, verbinde noch …"), patch: async () => {}, remove: async () => {} };
+} else {
+  backend = localBackend();
+}
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

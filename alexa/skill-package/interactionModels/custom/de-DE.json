@@ -1,0 +1,97 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "familien einkauf",
+      "intents": [
+        {
+          "name": "AddItemIntent",
+          "slots": [
+            {
+              "name": "artikel",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "setz {artikel} auf die liste",
+            "setze {artikel} auf die liste",
+            "setz {artikel} auf die einkaufsliste",
+            "schreib {artikel} auf die liste",
+            "schreibe {artikel} auf die liste",
+            "füge {artikel} hinzu",
+            "füg {artikel} hinzu",
+            "pack {artikel} auf die liste",
+            "wir brauchen {artikel}",
+            "ich brauche {artikel}",
+            "wir haben keine {artikel} mehr",
+            "wir haben kein {artikel} mehr",
+            "noch {artikel}",
+            "bitte {artikel}",
+            "setz {artikel} drauf",
+            "{artikel} auf die liste",
+            "kauf {artikel}",
+            "merk dir {artikel}"
+          ]
+        },
+        {
+          "name": "RemoveItemIntent",
+          "slots": [
+            {
+              "name": "artikel",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "streich {artikel}",
+            "streiche {artikel}",
+            "nimm {artikel} von der liste",
+            "lösch {artikel}",
+            "lösche {artikel}",
+            "hak {artikel} ab",
+            "hake {artikel} ab",
+            "{artikel} ist erledigt",
+            "{artikel} haben wir"
+          ]
+        },
+        {
+          "name": "ReadListIntent",
+          "slots": [],
+          "samples": [
+            "was steht auf der liste",
+            "was steht auf der einkaufsliste",
+            "was brauchen wir",
+            "was müssen wir kaufen",
+            "lies die liste vor",
+            "lies mir die liste vor",
+            "was fehlt",
+            "was ist auf der liste"
+          ]
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NoIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        }
+      ],
+      "types": []
+    }
+  }
+}

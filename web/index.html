@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Einkaufsliste</title>
+<meta name="description" content="Gemeinsame Einkaufsliste für die Familie – per Sprache füllen, live synchronisiert, mit Alexa-Skill.">
+<meta name="theme-color" content="#d6402b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Einkauf">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header><div class="wrap">
+  <div class="top">
+    <h1>Einkaufsliste</h1>
+    <button id="invite" class="pill" type="button">Familie einladen</button>
+  </div>
+  <p>Einfach reinsprechen, was fehlt – alle in der Familie sehen es sofort.</p>
+  <span id="sync"><i></i><span id="synctxt">Verbinde …</span></span>
+</div></header>
+
+<section class="wrap">
+  <form class="add" id="addform" autocomplete="off">
+    <div class="row">
+      <button type="button" id="mic" aria-label="Artikel einsprechen" hidden>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
+      </button>
+      <input id="txt" enterkeyhint="done" placeholder="Was fehlt?" aria-label="Artikel eingeben">
+      <button id="go" type="submit">Hinzufügen</button>
+    </div>
+    <div id="live">Tipp: Mehrere Sachen auf einmal sagen geht auch.</div>
+  </form>
+</section>
+
+<main class="wrap">
+  <div id="empty" hidden><h2>Alles da!</h2>Die Liste ist leer. Sprich einfach rein, was fehlt.</div>
+  <div id="list"></div>
+  <div class="bar" id="donebar" hidden>
+    <h2>Im Wagen <span id="dn" class="by"></span></h2>
+    <button class="ghost" id="clear" type="button">Erledigte entfernen</button>
+  </div>
+  <ul id="donelist"></ul>
+</main>
+
+<section class="wrap extras">
+  <details>
+    <summary>Mit Alexa</summary>
+    <p><b>Direkt per Skill</b> (wenn eingerichtet, siehe README):<br>
+      „Alexa, sag Familien Einkauf, setz Milch und Eier auf die Liste“<br>
+      „Alexa, frag Familien Einkauf, was auf der Liste steht“</p>
+    <p><b>Von Alexas eigener Einkaufsliste übernehmen:</b> In der Alexa-App unter Mehr → Listen die Einkaufsliste öffnen, Einträge kopieren und hier einfügen. Doppeltes wird übersprungen.</p>
+    <textarea id="ax" placeholder="Alexa-Liste hier einfügen …" aria-label="Alexa-Liste einfügen"></textarea>
+    <button id="axgo" type="button" class="primary">Übernehmen</button>
+  </details>
+  <details>
+    <summary>Ich bin <span id="whoami">…</span></summary>
+    <label for="name">Dein Name auf der Liste</label>
+    <div class="row"><input id="name" maxlength="30" placeholder="z. B. Mama"><button id="namesave" type="button" class="primary">Speichern</button></div>
+  </details>
+</section>
+
+<dialog id="welcome">
+  <form method="dialog" id="welcomeform">
+    <h2>Hallo!</h2>
+    <p>Wie heißt du? Dann sehen die anderen, wer was auf die Liste gesetzt hat.</p>
+    <input id="wname" maxlength="30" placeholder="z. B. Papa" required aria-label="Dein Name">
+    <button class="primary" type="submit">Los geht's</button>
+  </form>
+</dialog>
+
+<div id="toast" hidden role="status"><span id="tmsg"></span><button id="tundo" type="button" hidden>Rückgängig</button></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

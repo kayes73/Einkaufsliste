@@ -1,0 +1,10 @@
+{
+  "name": "einkaufsliste",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "start": "npx --yes serve web",
+    "sync-parser": "cp web/js/parse.js functions/parse.js"
+  }
+}
