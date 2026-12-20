@@ -59,12 +59,11 @@ Der Skill braucht Cloud Functions, also den **Blaze-Tarif** (Pay-as-you-go). Fü
 2. Auf <https://developer.amazon.com/alexa/console/ask> einen **Custom Skill** anlegen (Sprache **Deutsch (DE)**, „Provision your own“ als Backend).
 3. **Interaction Model** → JSON Editor → Inhalt von `alexa/skill-package/interactionModels/custom/de-DE.json` einfügen → *Build Model*.
 4. Die **Skill-ID** (`amzn1.ask.skill.…`) kopieren.
-5. Function deployen:
+5. Function deployen – am einfachsten in der **Google Cloud Shell** (console.cloud.google.com → oben rechts das Symbol `>_`, Projekt „Einkaufsliste“ wählen):
    ```bash
-   cd functions && npm install && cd ..
-   firebase deploy --only functions
+   git clone https://github.com/kayes73/Einkaufsliste.git && cd Einkaufsliste && bash scripts/alexa-deploy.sh
    ```
-   Beim ersten Mal fragt Firebase nach `LIST_ID` und `ALEXA_SKILL_ID`; die beiden Werte von oben eintragen.
+   Das Skript fragt nach dem Einladungslink und der Skill-ID, legt sie in `functions/.env` ab (wird nicht eingecheckt) und lädt den Endpoint hoch.
 6. In der Alexa-Konsole unter **Endpoint** → HTTPS die URL der Function eintragen (wird beim Deploy angezeigt, z. B. `https://europe-west3-DEIN_PROJEKT.cloudfunctions.net/alexa`) und als Zertifikat *„My development endpoint is a sub-domain of a domain that has a wildcard certificate“* wählen.
 7. Unter **Test** auf *Development* stellen. Der Skill ist jetzt auf allen Echo-Geräten verfügbar, die mit deinem Amazon-Konto verbunden sind, ohne Veröffentlichung.
 
