@@ -1,4 +1,5 @@
 name: App auf GitHub Pages veröffentlichen
+# Veröffentlicht den Ordner web/ als App unter https://kayes73.github.io/Einkaufsliste/
 
 on:
   push:
