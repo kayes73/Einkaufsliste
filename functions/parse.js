@@ -80,14 +80,41 @@ function splitQuantity(part) {
  * "Alexa, wir brauchen Milch, 6 Eier und zwei Packungen Nudeln"
  *   -> [{name:"Milch",qty:"",cat:"Milch & Kühlregal"}, {name:"Eier",qty:"6",...}, {name:"Nudeln",qty:"2 Packungen",...}]
  */
+const isKnown = (w) => guessCategory(w) !== "Sonstiges";
+const isAmount = (w) => /^\d+(?:[.,]\d+)?$/.test(w) || NUMBER_WORDS[w.toLowerCase()] !== undefined || new RegExp(`^${UNIT}$`, "i").test(w);
+
+/**
+ * Spracherkennung liefert Aufzählungen oft ohne Komma: "Milch Brot Eier".
+ * Wenn ein Teil nur aus Hauptwörtern besteht und mindestens zwei davon bekannte
+ * Artikel sind (darunter das erste), wird er in einzelne Artikel getrennt.
+ * "Griechischer Joghurt", "Coca Cola" oder "rote Paprika" bleiben zusammen.
+ */
+function splitRun(part) {
+  const words = part.split(" ");
+  const nouns = words.filter((w) => !isAmount(w));
+  if (nouns.length < 2) return [part];
+  const allNouns = nouns.every((w) => /^[A-ZÄÖÜ]/.test(w) || isKnown(w));
+  if (!allNouns || !isKnown(nouns[0]) || nouns.filter(isKnown).length < 2) return [part];
+  const parts = [];
+  let prefix = [];
+  for (const w of words) {
+    if (isAmount(w)) { prefix.push(w); continue; }
+    parts.push([...prefix, w].join(" "));
+    prefix = [];
+  }
+  return parts;
+}
+
 export function parseItems(text) {
   let t = ` ${String(text ?? "")} `;
   for (const re of FILLERS) t = t.replace(re, " ");
   const seen = new Set();
   const out = [];
-  for (const raw of t.split(/,|;|\n|\.\s|\bund\b|\bsowie\b|\boder\b|•|\s-\s|^\s*-\s/gim)) {
-    // Aufzählungszeichen aus eingefügten Listen entfernen ("- Milch", "1. Brot", "☐ Eier")
-    const part = raw.replace(/^\s*(?:[-–*•☐□✓✔]|\d+[.)])\s+/, "").replace(/\s+/g, " ").trim();
+  const rawParts = t.split(/,|;|\n|\.\s|\bund\b|\bsowie\b|\boder\b|&|\+|•|\s-\s|^\s*-\s/gim);
+  for (const raw0 of rawParts) {
+   // Aufzählungszeichen aus eingefügten Listen entfernen ("- Milch", "1. Brot", "☐ Eier")
+   const cleaned = raw0.replace(/^\s*(?:[-–*•☐□✓✔]|\d+[.)])\s+/, "").replace(/\s+/g, " ").trim();
+   for (const part of splitRun(cleaned)) {
     if (part.length < 2) continue;
     const { qty, name } = splitQuantity(part);
     const clean = name.replace(/^(?:der|die|das|den|dem|etwas|paar|ein paar)\s+/i, "").trim();
@@ -97,6 +124,7 @@ export function parseItems(text) {
     seen.add(key);
     const finalName = capitalize(clean).slice(0, 60);
     out.push({ name: finalName, qty: qty.slice(0, 20), cat: guessCategory(finalName) });
+   }
   }
   return out;
 }

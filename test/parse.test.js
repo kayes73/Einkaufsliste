@@ -51,3 +51,17 @@ test("Alexa-Slot-Werte", () => {
   assert.deepEqual(names("milch und zwei packungen eier"), ["Milch", "Eier"]);
   assert.deepEqual(names("die butter"), ["Butter"]);
 });
+
+test("Aufzählung ohne Trennwort aus der Spracherkennung", () => {
+  assert.deepEqual(names("Milch Brot Eier"), ["Milch", "Brot", "Eier"]);
+  assert.deepEqual(names("milch brot eier"), ["Milch", "Brot", "Eier"]);
+  assert.deepEqual(parseItems("6 Eier Brot zwei Packungen Nudeln").map((i) => [i.name, i.qty]), [["Eier", "6"], ["Brot", ""], ["Nudeln", "2 Packungen"]]);
+  assert.deepEqual(names("Milch & Brot + Butter"), ["Milch", "Brot", "Butter"]);
+});
+
+test("Mehrwortige Artikel bleiben zusammen", () => {
+  assert.deepEqual(names("Griechischer Joghurt"), ["Griechischer Joghurt"]);
+  assert.deepEqual(names("rote Paprika"), ["Rote Paprika"]);
+  assert.deepEqual(names("Coca Cola"), ["Coca Cola"]);
+  assert.deepEqual(names("Kinder Schokolade"), ["Kinder Schokolade"]);
+});
