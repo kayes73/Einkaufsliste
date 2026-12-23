@@ -3,13 +3,13 @@
     "publishingInformation": {
       "locales": {
         "de-DE": {
-          "name": "Familien Einkauf",
+          "name": "Kluger Einkauf",
           "summary": "Gemeinsame Einkaufsliste der Familie per Sprache füllen.",
           "description": "Setzt Artikel auf eure gemeinsame Familien-Einkaufsliste, liest sie vor und hakt Artikel ab. Die Liste wird mit der Einkaufslisten-Web-App synchronisiert.",
           "examplePhrases": [
-            "Alexa, sag Familien Einkauf, setz Milch und Eier auf die Liste",
-            "Alexa, frag Familien Einkauf, was auf der Liste steht",
-            "Alexa, sag Familien Einkauf, streich die Butter"
+            "Alexa, sag kluger Einkauf, wir brauchen Milch und Eier",
+            "Alexa, frag kluger Einkauf, was wir brauchen",
+            "Alexa, sag kluger Einkauf, streich die Butter"
           ],
           "keywords": [
             "einkaufsliste",

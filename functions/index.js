@@ -33,7 +33,7 @@ const Launch = {
   canHandle: (i) => Alexa.getRequestType(i.requestEnvelope) === "LaunchRequest",
   handle: (i) =>
     i.responseBuilder
-      .speak("Familien Einkauf ist bereit. Was soll auf die Liste?")
+      .speak("Kluger Einkauf ist bereit. Was soll auf die Liste?")
       .reprompt("Sag zum Beispiel: setz Milch und Eier auf die Liste.")
       .getResponse(),
 };

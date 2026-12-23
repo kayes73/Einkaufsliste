@@ -5,7 +5,7 @@ Gemeinsame Einkaufsliste für die ganze Familie:
 - **Per Sprache füllen**: Mikrofon antippen und sagen „Milch, sechs Eier und zwei Packungen Nudeln“. Die App erkennt die einzelnen Artikel samt Menge und sortiert sie nach Supermarkt-Abteilung.
 - **Live synchronisiert**: Alle Familienmitglieder sehen Änderungen sofort, auch offline wird gespeichert und später abgeglichen.
 - **Wer hat's eingetragen?**: Jeder Eintrag zeigt, von wem er stammt (oder „über Alexa“).
-- **Alexa**: Eigener Skill: „Alexa, sag Familien Einkauf, setz Butter auf die Liste“. Zusätzlich lässt sich Alexas eigene Einkaufsliste per Kopieren & Einfügen übernehmen.
+- **Alexa**: Eigener Skill: „Alexa, sag kluger Einkauf, wir brauchen Butter“. Zusätzlich lässt sich Alexas eigene Einkaufsliste per Kopieren & Einfügen übernehmen.
 - **Als App installierbar** (PWA): Auf dem Handy „Zum Home-Bildschirm hinzufügen“.
 
 > **Warum ein eigener Skill statt Alexas eingebauter Einkaufsliste?**
@@ -73,13 +73,13 @@ Alternativ mit der ASK CLI: `alexa/skill-package/skill.json` enthält das komple
 
 | Sagen | Ergebnis |
 |---|---|
-| „Alexa, sag Familien Einkauf, setz Milch und Eier auf die Liste“ | Milch und Eier werden hinzugefügt |
-| „Alexa, sag Familien Einkauf, wir brauchen zwei Packungen Nudeln“ | 2 Packungen Nudeln |
-| „Alexa, frag Familien Einkauf, was auf der Liste steht“ | Alexa liest die offenen Artikel vor |
-| „Alexa, sag Familien Einkauf, streich die Butter“ | Butter wird abgehakt |
-| „Alexa, öffne Familien Einkauf“ | Danach einfach sagen, was fehlt |
+| „Alexa, sag kluger Einkauf, wir brauchen Milch und Eier“ | Milch und Eier werden hinzugefügt |
+| „Alexa, sag kluger Einkauf, wir brauchen zwei Packungen Nudeln“ | 2 Packungen Nudeln |
+| „Alexa, frag kluger Einkauf, was wir brauchen“ | Alexa liest die offenen Artikel vor |
+| „Alexa, sag kluger Einkauf, streich die Butter“ | Butter wird abgehakt |
+| „Alexa, öffne kluger Einkauf“ | Danach einfach sagen, was fehlt |
 
-Den Aufrufnamen „familien einkauf“ kannst du in `de-DE.json` (`invocationName`) ändern.
+Den Aufrufnamen „kluger einkauf“ kannst du in `de-DE.json` (`invocationName`) ändern.
 
 ## Entwicklung
 
