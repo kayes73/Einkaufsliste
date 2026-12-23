@@ -1,6 +1,6 @@
 // Einfacher Service Worker: App-Dateien offline verfügbar machen.
 // Die Listendaten selbst cached Firestore (persistentLocalCache).
-const CACHE = "einkauf-v3";
+const CACHE = "einkauf-v4";
 const FILES = ["./", "index.html", "style.css", "js/app.js", "js/parse.js", "js/firebase-config.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {

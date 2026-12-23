@@ -212,16 +212,57 @@ $("namesave").onclick = () => { setName($("name").value); toast("Name gespeicher
 $("welcomeform").onsubmit = () => setName($("wname").value);
 $("invite").onclick = async () => {
   const link = `${location.origin}${location.pathname}?liste=${listId}`;
-  const text = "Unsere gemeinsame Einkaufsliste – einfach öffnen und mitmachen:";
+  const text = "Unsere gemeinsame Einkaufsliste – Link öffnen, Namen eingeben und oben auf „Installieren“ tippen:";
   if (navigator.share) { try { await navigator.share({ title: "Einkaufsliste", text, url: link }); return; } catch (e) { if (e.name === "AbortError") return; } }
   try { await navigator.clipboard.writeText(link); toast("Einladungslink kopiert – schick ihn der Familie"); }
   catch { prompt("Diesen Link an die Familie schicken:", link); }
 };
 
+// ---------- Installieren ----------
+function setupInstall() {
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (standalone || store.get("installDismissed")) return;
+  const box = $("install");
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  let deferred = null;
+  addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferred = e;
+    $("insthint").textContent = "Dann hast du die Liste mit eigenem Symbol auf dem Startbildschirm.";
+    $("instgo").hidden = false;
+    box.hidden = false;
+  });
+  $("instgo").onclick = async () => {
+    if (!deferred) return;
+    deferred.prompt();
+    const { outcome } = await deferred.userChoice;
+    deferred = null;
+    if (outcome === "accepted") box.hidden = true;
+  };
+  addEventListener("appinstalled", () => (box.hidden = true));
+  $("instx").onclick = () => { box.hidden = true; store.set("installDismissed", "1"); };
+  if (ios) {
+    const safari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+    $("insthint").textContent = safari
+      ? "Unten auf das Teilen-Symbol (Quadrat mit Pfeil) tippen, dann „Zum Home-Bildschirm“."
+      : "Bitte diesen Link in Safari öffnen, dann über Teilen → „Zum Home-Bildschirm“ installieren.";
+    box.hidden = false;
+  } else if (/Android/.test(ua)) {
+    // Falls Chrome kein Installations-Angebot schickt (z. B. anderer Browser): Anleitung zeigen
+    setTimeout(() => {
+      if (deferred || !box.hidden) return;
+      $("insthint").textContent = "Im Browser-Menü (⋮ oben rechts) auf „App installieren“ oder „Zum Startbildschirm hinzufügen“ tippen.";
+      box.hidden = false;
+    }, 4000);
+  }
+}
+
 // ---------- Start ----------
 showName();
 render();
 setupSpeech();
+setupInstall();
 if (!myName && $("welcome").showModal) $("welcome").showModal();
 if (configured) {
   firebaseBackend().then((b) => (backend = b)).catch((e) => {
