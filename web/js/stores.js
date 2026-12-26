@@ -36,6 +36,13 @@ export const STORES = [
     offers: "https://www.edeka.de/eh/rhein-ruhr/edeka-brüggemeier-otto-hahn-straße-9/index.jsp",
     guide: "https://www.marktguru.de/rl/edeka/kerken",
   },
+  {
+    name: "trinkgut",
+    note: "Kenger Weg 4, Kerken",
+    color: "#c8102e",
+    offers: "https://www.trinkgut.de/",
+    guide: "https://www.marktguru.de/rl/trinkgut/kerken",
+  },
 ];
 
 export const searchUrl = (term) => `https://www.marktguru.de/search/${encodeURIComponent(term.toLowerCase())}`;
