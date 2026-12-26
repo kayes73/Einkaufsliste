@@ -17,10 +17,14 @@
 </head>
 <body>
 
+<div id="viewList">
 <header><div class="wrap">
   <div class="top">
     <h1>Einkaufsliste</h1>
-    <button id="invite" class="pill" type="button">Familie einladen</button>
+    <div class="topbtns">
+      <a id="toOffers" class="pill" href="#angebote">Angebote</a>
+      <button id="invite" class="pill" type="button">Familie einladen</button>
+    </div>
   </div>
   <p>Einfach reinsprechen, was fehlt – alle in der Familie sehen es sofort.</p>
   <span id="sync"><i></i><span id="synctxt">Verbinde …</span></span>
@@ -73,6 +77,25 @@
     <div class="row"><input id="name" maxlength="30" placeholder="z. B. Mama"><button id="namesave" type="button" class="primary">Speichern</button></div>
   </details>
 </section>
+
+</div>
+
+<div id="viewOffers" hidden>
+  <header class="oh"><div class="wrap">
+    <div class="top">
+      <h1>Angebote</h1>
+      <a class="pill" href="#">← Zur Liste</a>
+    </div>
+    <p id="place">Prospekte und Angebote eurer Märkte</p>
+  </div></header>
+  <main class="wrap">
+    <div id="stores" class="stores"></div>
+    <h2 class="sub">Angebote für eure Liste</h2>
+    <p class="hint">Ein Tipp auf einen Artikel zeigt, wo es ihn gerade im Angebot gibt (über Marktguru). Beim ersten Mal dort oben den Ort auf <b id="plz2">47647</b> stellen, dann merkt sich Marktguru das.</p>
+    <ul id="dealList" class="deals"></ul>
+    <p id="dealEmpty" class="hint" hidden>Die Einkaufsliste ist gerade leer.</p>
+  </main>
+</div>
 
 <dialog id="welcome">
   <form method="dialog" id="welcomeform">

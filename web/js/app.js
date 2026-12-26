@@ -1,5 +1,6 @@
 import { CATEGORIES, parseItems, normalize } from "./parse.js";
 import { firebaseConfig } from "./firebase-config.js";
+import { STORES, PLACE, searchUrl } from "./stores.js";
 
 const FB = "https://www.gstatic.com/firebasejs/13.4.0";
 const $ = (id) => document.getElementById(id);
@@ -65,6 +66,7 @@ function render() {
   $("dn").textContent = done.length ? `(${done.length})` : "";
   $("empty").hidden = open.length > 0;
   document.title = open.length ? `Einkaufsliste (${open.length})` : "Einkaufsliste";
+  if (location.hash === "#angebote") renderDeals();
 }
 
 // ---------- Hinzufügen ----------
@@ -258,11 +260,42 @@ function setupInstall() {
   }
 }
 
+// ---------- Angebote-Seite ----------
+function renderStores() {
+  $("place").textContent = `Prospekte und Angebote eurer Märkte in ${PLACE.plz} ${PLACE.city}`;
+  $("plz2").textContent = PLACE.plz;
+  $("stores").innerHTML = STORES.map((st) => `
+    <div class="store">
+      <div class="sn"><span class="dot" style="background:${esc(st.color)}">${esc(st.name.charAt(0))}</span>
+        <div><h3>${esc(st.name)}</h3>${st.note ? `<small>${esc(st.note)}</small>` : ""}</div></div>
+      <div class="links">
+        <a class="go" href="${esc(st.offers)}" target="_blank" rel="noopener">Angebote</a>
+        <a class="mg" href="${esc(st.guide)}" target="_blank" rel="noopener">Prospekt</a>
+      </div>
+    </div>`).join("");
+}
+function renderDeals() {
+  const open = [...items.values()].filter((i) => !i.done).sort((a, b) => a.name.localeCompare(b.name, "de"));
+  $("dealList").innerHTML = open.map((i) =>
+    `<li><a href="${esc(searchUrl(i.name))}" target="_blank" rel="noopener">${esc(i.name)}<span>Angebote suchen →</span></a></li>`).join("");
+  $("dealEmpty").hidden = open.length > 0;
+}
+function route() {
+  const offers = location.hash === "#angebote";
+  $("viewList").hidden = offers;
+  $("viewOffers").hidden = !offers;
+  if (offers) renderDeals();
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+
 // ---------- Start ----------
 showName();
 render();
 setupSpeech();
 setupInstall();
+renderStores();
+route();
 if (!myName && $("welcome").showModal) $("welcome").showModal();
 if (configured) {
   firebaseBackend().then((b) => (backend = b)).catch((e) => {
