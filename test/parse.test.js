@@ -81,3 +81,11 @@ test("Geteilt: nur Adresse oder Werbesatz", async () => {
   assert.equal(cleanShared("", "Schau dir dieses Angebot an: Bio Bananen bei ALDI SÜD https://mg.de/x"), "Bio Bananen");
   assert.equal(cleanShared("", "https://www.marktguru.de/offers/1234567"), "");
 });
+
+test("Werbetext von Marktguru wird ignoriert", async () => {
+  const { cleanShared } = await import("../web/js/parse.js");
+  const promo = "Mit marktguru findest du Prospekte, Angebote deiner Lieblingsgeschäfte, Sparst bares Geld mit tollen Cashback Aktionen";
+  assert.equal(cleanShared("Aldi Süd", promo + " https://www.marktguru.de/offers/123"), "");
+  assert.equal(cleanShared("", promo + " https://www.marktguru.de/angebote/bio-bananen-998877"), "bio bananen");
+  assert.equal(cleanShared("", promo), "");
+});

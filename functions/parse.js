@@ -147,7 +147,14 @@ function nameFromUrl(url) {
 }
 
 export function cleanShared(...parts) {
-  const all = parts.filter(Boolean).map(String);
+  // Werbetexte der Portale ("Mit marktguru findest du Prospekte …") sind kein Artikel
+  const promo = /marktguru|kaufda|meinprospekt|cashback|lieblingsgesch|bares geld|prospekte und angebote|jetzt (?:die )?app/i;
+  const shop = /^(?:aldi(?: s(?:ü|ue)d| nord)?|lidl|netto(?: marken-discount)?|edeka(?: \S+)?|rewe|penny|kaufland|trinkgut|norma|marktguru)$/i;
+  const all = parts.filter(Boolean).map(String).map((p) => {
+    const words = p.replace(/https?:\/\/\S+/g, "").replace(/\s[|–—-]\s.*$/s, "").trim();
+    const url = p.match(/https?:\/\/\S+/)?.[0] || "";
+    return promo.test(words) || shop.test(words) ? url : p;
+  }).filter(Boolean);
   let t = all.find((p) => p.replace(/https?:\/\/\S+/g, "").trim()) || "";
   if (!t) {
     const url = all.join(" ").match(/https?:\/\/\S+/)?.[0];
