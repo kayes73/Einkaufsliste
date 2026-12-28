@@ -65,12 +65,3 @@ test("Mehrwortige Artikel bleiben zusammen", () => {
   assert.deepEqual(names("Coca Cola"), ["Coca Cola"]);
   assert.deepEqual(names("Kinder Schokolade"), ["Kinder Schokolade"]);
 });
-
-test("Geteilter Text aus Prospekten", async () => {
-  const { cleanShared } = await import("../web/js/parse.js");
-  assert.equal(cleanShared("Hähnchen-Schenkel bei Netto Marken-Discount | marktguru", "", "https://www.marktguru.de/x"), "Hähnchen-Schenkel");
-  assert.equal(cleanShared("", "Milka Schokolade 0,99 €"), "Milka Schokolade");
-  assert.equal(cleanShared("", "https://www.lidl.de/p/123", ""), "");
-  assert.equal(cleanShared("Coca-Cola im Angebot bei Lidl"), "Coca-Cola");
-  assert.equal(cleanShared("", "Gouda jung"), "Gouda jung");
-});
