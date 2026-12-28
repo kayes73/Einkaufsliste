@@ -1,4 +1,4 @@
-import { CATEGORIES, parseItems, normalize } from "./parse.js";
+import { CATEGORIES, parseItems, normalize, cleanShared } from "./parse.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { STORES, PLACE, searchUrl } from "./stores.js";
 
@@ -17,11 +17,13 @@ function newListId() {
   const b = crypto.getRandomValues(new Uint8Array(24));
   return Array.from(b, (x) => abc[x % abc.length]).join("");
 }
-const urlList = new URLSearchParams(location.search).get("liste");
-if (urlList && /^[A-Za-z0-9]{20,64}$/.test(urlList)) {
-  store.set("listId", urlList);
-  history.replaceState(null, "", location.pathname);
-}
+const params = new URLSearchParams(location.search);
+const urlList = params.get("liste");
+if (urlList && /^[A-Za-z0-9]{20,64}$/.test(urlList)) store.set("listId", urlList);
+// Aus einem Prospekt geteilt (Android "Teilen" → Einkauf) oder per iPhone-Kurzbefehl (?add=…)
+const shared = cleanShared(params.get("add"), params.get("text"), params.get("title"), params.get("url"));
+const hadShare = ["add", "text", "title", "url"].some((k) => params.has(k));
+if (urlList || hadShare) history.replaceState(null, "", location.pathname);
 let listId = store.get("listId");
 if (!listId) { listId = newListId(); store.set("listId", listId); }
 
@@ -296,6 +298,14 @@ setupSpeech();
 setupInstall();
 renderStores();
 route();
+if (hadShare) {
+  location.hash = "";
+  $("txt").value = shared;
+  $("live").innerHTML = shared
+    ? "Aus dem Prospekt übernommen – kurz prüfen und auf <b>Hinzufügen</b> tippen."
+    : "Da kam kein Text an. Markiere den Artikelnamen im Prospekt und teile dann.";
+  $("txt").focus();
+}
 if (!myName && $("welcome").showModal) $("welcome").showModal();
 if (configured) {
   firebaseBackend().then((b) => (backend = b)).catch((e) => {

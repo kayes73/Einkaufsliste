@@ -128,3 +128,23 @@ export function parseItems(text) {
   }
   return out;
 }
+
+/**
+ * Text, der aus einem Prospekt oder einer Angebotsseite an die App geteilt wurde
+ * (Android "Teilen" bzw. iPhone-Kurzbefehl), auf den Artikelnamen reduzieren.
+ * "Hähnchen-Schenkel bei Netto Marken-Discount | marktguru" -> "Hähnchen-Schenkel"
+ */
+export function cleanShared(...parts) {
+  let t = parts.filter(Boolean).map(String).find((p) => p.replace(/https?:\/\/\S+/g, "").trim()) || "";
+  t = t
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/\s[|–—-]\s.*$/s, "") // "… | marktguru", "… – Lidl"
+    .replace(/\b(?:jetzt|aktuell)?\s*(?:im\s+)?angebot(?:e)?\b.*$/i, "")
+    .replace(/\bbei\s+(?:aldi|lidl|netto|edeka|rewe|penny|kaufland|trinkgut|norma|marktguru)\b.*$/i, "")
+    .replace(/\b(?:nur|für|ab|statt|uvp)\b\s*\d+[.,]\d{2}\s*€?.*$/i, "")
+    .replace(/\d+[.,]\d{2}\s*€.*$/, "")
+    .replace(/[„“"«»]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return t.slice(0, 120);
+}

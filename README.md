@@ -85,3 +85,9 @@ Den Aufrufnamen „kluger einkauf“ kannst du in `de-DE.json` (`invocationName`
 
 - `web/js/parse.js` ist die einzige Quelle für die Artikel-Erkennung. `functions/parse.js` ist eine Kopie und wird beim Deploy automatisch aktualisiert (`npm run sync-parser` für lokal). Ein Test prüft, dass beide gleich sind.
 - Datenmodell: `lists/{listId}/items/{itemId}` mit `name`, `qty`, `cat`, `by`, `via` (`app`/`alexa`), `done`, `at`, `doneAt`.
+
+## Artikel aus einem Prospekt übernehmen
+
+- **Android:** Im Prospekt oder auf der Angebotsseite den Artikelnamen markieren (lange drücken) oder den Teilen-Knopf der Seite nutzen → **Teilen** → **Einkauf**. Die App öffnet sich mit dem Artikel im Eingabefeld; auf „Hinzufügen“ tippen. Voraussetzung: Die App ist über Chrome installiert.
+- **iPhone:** Einmal einen Kurzbefehl anlegen (App „Kurzbefehle“ → +): *Im Share-Sheet anzeigen* (Text, URLs) → Aktion **„URL öffnen“** mit `https://kayes73.github.io/Einkaufsliste/?add=` + *Kurzbefehleingabe* (als URL codiert). Danach erscheint der Kurzbefehl beim Teilen.
+- Allgemein: `…/Einkaufsliste/?add=Milch` füllt das Eingabefeld mit „Milch“.
