@@ -74,3 +74,10 @@ test("Geteilter Text aus Prospekten", async () => {
   assert.equal(cleanShared("Coca-Cola im Angebot bei Lidl"), "Coca-Cola");
   assert.equal(cleanShared("", "Gouda jung"), "Gouda jung");
 });
+
+test("Geteilt: nur Adresse oder Werbesatz", async () => {
+  const { cleanShared } = await import("../web/js/parse.js");
+  assert.equal(cleanShared("", "https://www.marktguru.de/angebote/milka-alpenmilch-schokolade-1234567"), "milka alpenmilch schokolade");
+  assert.equal(cleanShared("", "Schau dir dieses Angebot an: Bio Bananen bei ALDI SÜD https://mg.de/x"), "Bio Bananen");
+  assert.equal(cleanShared("", "https://www.marktguru.de/offers/1234567"), "");
+});

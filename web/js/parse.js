@@ -134,10 +134,28 @@ export function parseItems(text) {
  * (Android "Teilen" bzw. iPhone-Kurzbefehl), auf den Artikelnamen reduzieren.
  * "Hähnchen-Schenkel bei Netto Marken-Discount | marktguru" -> "Hähnchen-Schenkel"
  */
+// Aus einer Angebots-Adresse wie ".../angebote/haehnchen-schenkel-123456" einen Namen gewinnen
+function nameFromUrl(url) {
+  try {
+    const segs = new URL(url).pathname.split("/").map(decodeURIComponent);
+    const best = segs
+      .map((x) => x.replace(/\.[a-z]{2,5}$/i, "").replace(/[-_+]+/g, " ").replace(/\b[a-z]?\d[\w]*\b/gi, "").trim())
+      .filter((x) => /[a-zäöüß]{3}/i.test(x) && !/^(angebote?|offers?|prospekte?|produkte?|product|p|de|r|rl|o|search|suche)$/i.test(x))
+      .sort((a, b) => b.length - a.length)[0];
+    return best ? best.replace(/\s+/g, " ") : "";
+  } catch { return ""; }
+}
+
 export function cleanShared(...parts) {
-  let t = parts.filter(Boolean).map(String).find((p) => p.replace(/https?:\/\/\S+/g, "").trim()) || "";
+  const all = parts.filter(Boolean).map(String);
+  let t = all.find((p) => p.replace(/https?:\/\/\S+/g, "").trim()) || "";
+  if (!t) {
+    const url = all.join(" ").match(/https?:\/\/\S+/)?.[0];
+    t = url ? nameFromUrl(url) : "";
+  }
   t = t
     .replace(/https?:\/\/\S+/g, " ")
+    .replace(/^[^:]{0,60}:\s+(?=\S)/, "") // "Schau dir dieses Angebot an: …"
     .replace(/\s[|–—-]\s.*$/s, "") // "… | marktguru", "… – Lidl"
     .replace(/\b(?:jetzt|aktuell)?\s*(?:im\s+)?angebot(?:e)?\b.*$/i, "")
     .replace(/\bbei\s+(?:aldi|lidl|netto|edeka|rewe|penny|kaufland|trinkgut|norma|marktguru)\b.*$/i, "")
