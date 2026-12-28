@@ -56,8 +56,10 @@ const AddItem = {
     for (const it of parsed) {
       if (existing.has(normalize(it.name))) { already.push(it.name); continue; }
       existing.add(normalize(it.name));
-      batch.set(itemsCol().doc(), { name: it.name, qty: it.qty, cat: it.cat, by: "Alexa", via: "alexa", done: false, at: Date.now() });
-      added.push(it.qty ? `${it.qty} ${it.name}` : it.name);
+      const doc = { name: it.name, qty: it.qty, cat: it.cat, by: "Alexa", via: "alexa", done: false, at: Date.now() };
+      if (it.shop) doc.shop = it.shop;
+      batch.set(itemsCol().doc(), doc);
+      added.push((it.qty ? `${it.qty} ${it.name}` : it.name) + (it.shop ? ` von ${it.shop}` : ""));
     }
     if (added.length) await batch.commit();
     let speech = added.length ? `Okay, ${joinDe(added)} ${added.length === 1 ? "steht" : "stehen"} jetzt auf der Liste.` : "";

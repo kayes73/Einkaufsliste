@@ -117,3 +117,20 @@ h2.sub { font-size: 24px; margin: 36px 0 6px; }
 .deals li { padding: 0; }
 .deals a { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 12px 0; color: var(--ink); text-decoration: none; font-size: 17px; font-weight: 500; }
 .deals a span { color: var(--redd); font-size: 14px; font-weight: 600; flex: none; }
+
+/* Markt-Zuordnung */
+.by { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.shopchip { min-height: 26px; padding: 0 10px; border-radius: 99px; font-size: 13px; font-weight: 600; background: var(--c); color: #fff; position: relative; }
+.shopchip::before { content: ""; position: absolute; inset: -9px -4px; }
+.shopchip.none { background: none; color: var(--mute); border: 1px dashed var(--line); font-weight: 500; }
+li.done .shopchip { opacity: .6; }
+.filters { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; margin-bottom: 4px; scrollbar-width: none; }
+.filters button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 99px; background: var(--card); color: var(--ink); border: 1px solid var(--line); font-size: 15px; font-weight: 500; }
+.filters button.on { background: var(--c, var(--ink)); color: #fff; border-color: transparent; }
+:root[data-theme=dark] .filters button.on:not([style]), .filters button.on:not([style]) { color: var(--bg); }
+#shopPick h2 { font-size: 22px; margin-bottom: 14px; }
+.picklist { display: grid; gap: 8px; margin-bottom: 12px; }
+.picklist button { min-height: 48px; border-radius: 12px; background: var(--card); color: var(--ink); border: 2px solid var(--line); font-weight: 600; text-align: left; padding: 0 16px; border-left: 8px solid var(--c, var(--line)); }
+.picklist button.on { border-color: var(--c); }
+.picklist button.clear { border-left-width: 2px; color: var(--mute); }
+#pickClose { width: 100%; }

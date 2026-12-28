@@ -65,3 +65,23 @@ test("Mehrwortige Artikel bleiben zusammen", () => {
   assert.deepEqual(names("Coca Cola"), ["Coca Cola"]);
   assert.deepEqual(names("Kinder Schokolade"), ["Kinder Schokolade"]);
 });
+
+test("Markt zuordnen", async () => {
+  const { parseItems } = await import("../web/js/parse.js");
+  const r = (t) => parseItems(t).map((i) => [i.name, i.shop]);
+  assert.deepEqual(r("Milch bei Aldi"), [["Milch", "Aldi Süd"]]);
+  assert.deepEqual(r("Milch und Eier bei Lidl"), [["Milch", "Lidl"], ["Eier", "Lidl"]]);
+  assert.deepEqual(r("bei Netto Butter und Käse"), [["Butter", "Netto"], ["Käse", "Netto"]]);
+  assert.deepEqual(r("Kaffee von Edeka Kox und Brot"), [["Kaffee", "Edeka Kox"], ["Brot", ""]]);
+  assert.deepEqual(r("Bier beim Trinkgut"), [["Bier", "trinkgut"]]);
+  assert.deepEqual(r("Wurst bei Brüggemeier im Angebot"), [["Wurst", "Edeka Brüggemeier"]]);
+  assert.deepEqual(r("Brot"), [["Brot", ""]]);
+});
+
+test("Markt pro Abschnitt", async () => {
+  const { parseItems } = await import("../web/js/parse.js");
+  const r = (t) => parseItems(t).map((i) => [i.name, i.shop]);
+  assert.deepEqual(r("Milch und Eier bei Aldi, Kaffee von Edeka Kox, Brot"), [["Milch", "Aldi Süd"], ["Eier", "Aldi Süd"], ["Kaffee", "Edeka Kox"], ["Brot", ""]]);
+  assert.deepEqual(r("Kaffee bei Kox und Brot"), [["Kaffee", "Edeka Kox"], ["Brot", ""]]);
+  assert.deepEqual(r("Milch, Butter und Brot bei Lidl"), [["Milch", "Lidl"], ["Butter", "Lidl"], ["Brot", "Lidl"]]);
+});

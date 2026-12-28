@@ -85,3 +85,10 @@ Den Aufrufnamen „kluger einkauf“ kannst du in `de-DE.json` (`invocationName`
 
 - `web/js/parse.js` ist die einzige Quelle für die Artikel-Erkennung. `functions/parse.js` ist eine Kopie und wird beim Deploy automatisch aktualisiert (`npm run sync-parser` für lokal). Ein Test prüft, dass beide gleich sind.
 - Datenmodell: `lists/{listId}/items/{itemId}` mit `name`, `qty`, `cat`, `by`, `via` (`app`/`alexa`), `done`, `at`, `doneAt`.
+
+## Märkte zuordnen
+
+- Beim Sprechen oder Tippen: „Milch und Eier **bei Aldi**“, „Kaffee **von Edeka Kox**“, „**bei Lidl** Butter, Käse und Brot“.
+- In der Liste auf das Feld unter dem Artikel tippen („+ Markt“ bzw. den Marktnamen) und den Markt wählen.
+- Über der Liste lässt sich nach Markt filtern – praktisch, wenn man gerade im Laden steht.
+- Die Firestore-Regeln müssen das Feld `shop` erlauben (aktuelle `firestore.rules` in der Firebase-Konsole veröffentlichen).

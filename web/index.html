@@ -53,6 +53,7 @@
 
 <main class="wrap">
   <div id="empty" hidden><h2>Alles da!</h2>Die Liste ist leer. Sprich einfach rein, was fehlt.</div>
+  <div id="filters" class="filters" hidden></div>
   <div id="list"></div>
   <div class="bar" id="donebar" hidden>
     <h2>Im Wagen <span id="dn" class="by"></span></h2>
@@ -96,6 +97,12 @@
     <p id="dealEmpty" class="hint" hidden>Die Einkaufsliste ist gerade leer.</p>
   </main>
 </div>
+
+<dialog id="shopPick">
+  <h2 id="pickTitle">Wo gibt es das?</h2>
+  <div id="pickList" class="picklist"></div>
+  <button id="pickClose" type="button" class="ghost">Abbrechen</button>
+</dialog>
 
 <dialog id="welcome">
   <form method="dialog" id="welcomeform">

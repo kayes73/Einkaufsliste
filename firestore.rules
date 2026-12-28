@@ -9,12 +9,13 @@ service cloud.firestore {
     }
 
     function validItem(d) {
-      return d.keys().hasOnly(['name', 'qty', 'cat', 'by', 'via', 'done', 'at', 'doneAt'])
+      return d.keys().hasOnly(['name', 'qty', 'cat', 'by', 'via', 'done', 'at', 'doneAt', 'shop'])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 60
         && (!('qty' in d) || (d.qty is string && d.qty.size() <= 20))
         && (!('cat' in d) || (d.cat is string && d.cat.size() <= 40))
         && (!('by' in d) || (d.by is string && d.by.size() <= 30))
         && (!('via' in d) || d.via in ['app', 'alexa'])
+        && (!('shop' in d) || (d.shop is string && d.shop.size() <= 40))
         && d.done is bool;
     }
   }

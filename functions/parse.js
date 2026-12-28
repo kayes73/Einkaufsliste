@@ -48,6 +48,31 @@ const FILLERS = [
   /\b(?:bitte|noch|auch|außerdem|dann|mal)\b/gi,
 ];
 
+// Märkte, die man beim Sprechen nennen kann: "Milch bei Aldi", "Kaffee von Edeka Kox"
+export const SHOP_ALIASES = [
+  [/\b(?:edeka\s+)?kox\b/i, "Edeka Kox"],
+  [/\b(?:edeka\s+)?br(?:ü|ue|u)ggemeier\b/i, "Edeka Brüggemeier"],
+  [/\baldi(?:\s+s(?:ü|ue)d)?\b/i, "Aldi Süd"],
+  [/\blidl\b/i, "Lidl"],
+  [/\bnetto\b/i, "Netto"],
+  [/\btrinkgut\b/i, "trinkgut"],
+  [/\bedeka\b/i, "Edeka"],
+];
+const SHOP_PHRASE = new RegExp(
+  "\\s*\\b(?:bei|beim|von|vom|im|aus dem|für)\\s+(?:dem\\s+|der\\s+)?(" +
+    "(?:edeka\\s+)?kox|(?:edeka\\s+)?br(?:ü|ue|u)ggemeier|aldi(?:\\s+s(?:ü|ue)d)?|lidl|netto|trinkgut|edeka" +
+    ")\\b(?:\\s+im\\s+angebot)?",
+  "i"
+);
+
+/** "Milch bei Aldi" -> { rest: "Milch", shop: "Aldi Süd" } */
+export function extractShop(text) {
+  const m = String(text ?? "").match(SHOP_PHRASE);
+  if (!m) return { rest: String(text ?? ""), shop: "" };
+  const shop = SHOP_ALIASES.find(([re]) => re.test(m[1]))?.[1] || "";
+  return { rest: (text.slice(0, m.index) + " " + text.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim(), shop };
+}
+
 export function normalize(name) {
   return String(name ?? "").toLowerCase().replace(/[^a-zäöüß0-9]/g, "");
 }
@@ -107,24 +132,42 @@ function splitRun(part) {
 
 export function parseItems(text) {
   let t = ` ${String(text ?? "")} `;
+  // Markt am Anfang gilt für die ganze Eingabe ("bei Aldi Milch, Eier und Brot")
+  const lead = t.match(new RegExp("^\\s*" + SHOP_PHRASE.source.replace("\\s*\\b", "\\b"), "i"));
+  const defaultShop = lead ? extractShop(lead[0]).shop : "";
+  if (lead) t = t.slice(lead[0].length);
   for (const re of FILLERS) t = t.replace(re, " ");
   const seen = new Set();
   const out = [];
-  const rawParts = t.split(/,|;|\n|\.\s|\bund\b|\bsowie\b|\boder\b|&|\+|•|\s-\s|^\s*-\s/gim);
-  for (const raw0 of rawParts) {
-   // Aufzählungszeichen aus eingefügten Listen entfernen ("- Milch", "1. Brot", "☐ Eier")
-   const cleaned = raw0.replace(/^\s*(?:[-–*•☐□✓✔]|\d+[.)])\s+/, "").replace(/\s+/g, " ").trim();
-   for (const part of splitRun(cleaned)) {
-    if (part.length < 2) continue;
-    const { qty, name } = splitQuantity(part);
-    const clean = name.replace(/^(?:der|die|das|den|dem|etwas|paar|ein paar)\s+/i, "").trim();
-    if (clean.length < 2) continue;
-    const key = normalize(clean);
-    if (!key || seen.has(key)) continue;
-    seen.add(key);
-    const finalName = capitalize(clean).slice(0, 60);
-    out.push({ name: finalName, qty: qty.slice(0, 20), cat: guessCategory(finalName) });
-   }
+  const segments = t.split(/,|;|\n|\.\s|•|\s-\s|^\s*-\s/gm);
+  const atEnd = new RegExp(SHOP_PHRASE.source + "[\\s.!]*$", "i");
+  // Markt am Ende der ganzen Eingabe gilt für alles ohne eigenen Markt ("Milch, Eier und Brot bei Aldi")
+  const lastSeg = segments.filter((x) => x.trim()).pop() || "";
+  const tail = lastSeg.match(atEnd);
+  const tailShop = tail && segments.filter((x) => x.trim()).length > 1 ? extractShop(tail[0]).shop : "";
+  for (const seg0 of segments) {
+    // Markt am Ende eines Abschnitts gilt für den ganzen Abschnitt ("Milch und Eier bei Aldi")
+    let seg = seg0;
+    const m = seg.match(atEnd);
+    const segShop = m ? extractShop(m[0]).shop : "";
+    if (m) seg = seg.slice(0, m.index);
+    for (const raw0 of seg.split(/\bund\b|\bsowie\b|\boder\b|&|\+/gi)) {
+      // Aufzählungszeichen aus eingefügten Listen entfernen ("- Milch", "1. Brot", "☐ Eier")
+      const cleaned = raw0.replace(/^\s*(?:[-–*•☐□✓✔]|\d+[.)])\s+/, "").replace(/\s+/g, " ").trim();
+      const own = extractShop(cleaned);
+      const shop = own.shop || segShop || defaultShop || tailShop;
+      for (const part of splitRun(own.rest)) {
+        if (part.length < 2) continue;
+        const { qty, name } = splitQuantity(part);
+        const clean = name.replace(/^(?:der|die|das|den|dem|etwas|paar|ein paar)\s+/i, "").trim();
+        if (clean.length < 2) continue;
+        const key = normalize(clean);
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        const finalName = capitalize(clean).slice(0, 60);
+        out.push({ name: finalName, qty: qty.slice(0, 20), cat: guessCategory(finalName), shop });
+      }
+    }
   }
   return out;
 }

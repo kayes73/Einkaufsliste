@@ -44,18 +44,35 @@ function toast(msg, undo) {
 }
 
 // ---------- Darstellung ----------
+const shopColor = (name) => STORES.find((st) => st.name === name)?.color || (/edeka/i.test(name || "") ? "#1a4c97" : "#6b6660");
+let shopFilter = "";
+
+function renderFilters(open) {
+  const shops = [...new Set(open.map(([, i]) => i.shop || ""))];
+  if (shopFilter && !shops.includes(shopFilter)) shopFilter = "";
+  const box = $("filters");
+  if (shops.length < 2 && !shops[0]) { box.hidden = true; return; }
+  box.hidden = false;
+  const btn = (val, label, color) =>
+    `<button type="button" class="${shopFilter === val ? "on" : ""}" data-f="${esc(val)}"${color ? ` style="--c:${esc(color)}"` : ""}>${esc(label)}</button>`;
+  const named = shops.filter(Boolean).sort((a, b) => STORES.findIndex((x) => x.name === a) - STORES.findIndex((x) => x.name === b));
+  box.innerHTML = btn("", "Alle") + named.map((n) => btn(n, n, shopColor(n))).join("") + (shops.includes("") ? btn("-", "Ohne Markt") : "");
+}
+
 function row(id, it) {
   const by = it.by ? (it.by === myName ? "von dir" : `von ${esc(it.by)}`) : "";
   const via = it.via === "alexa" ? " · über Alexa" : "";
   return `<li class="${it.done ? "done" : ""}" data-id="${esc(id)}">
     <button class="chk" data-a="t" aria-label="${esc(it.name)} ${it.done ? "zurück auf die Liste" : "abhaken"}"></button>
     <div class="it"><div class="nm">${it.qty ? `<span class="q">${esc(it.qty)}</span>` : ""}${esc(it.name)}</div>
-    <div class="by">${by}${via}</div></div>
+    <div class="by"><button class="shopchip${it.shop ? "" : " none"}" data-a="s" style="--c:${esc(shopColor(it.shop))}" aria-label="Markt für ${esc(it.name)} wählen">${it.shop ? esc(it.shop) : "+ Markt"}</button>${by}${via}</div></div>
     <button class="del" data-a="d" aria-label="${esc(it.name)} löschen">×</button></li>`;
 }
 function render() {
   const all = [...items.entries()];
-  const open = all.filter(([, i]) => !i.done);
+  const allOpen = all.filter(([, i]) => !i.done);
+  renderFilters(allOpen);
+  const open = allOpen.filter(([, i]) => !shopFilter || (shopFilter === "-" ? !i.shop : i.shop === shopFilter));
   const done = all.filter(([, i]) => i.done).sort((a, b) => (b[1].doneAt || 0) - (a[1].doneAt || 0));
   $("list").innerHTML = CATEGORIES.map((c) => {
     const r = open.filter(([, i]) => (CATEGORIES.includes(i.cat) ? i.cat : "Sonstiges") === c).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
@@ -64,8 +81,8 @@ function render() {
   $("donelist").innerHTML = done.map(([id, i]) => row(id, i)).join("");
   $("donebar").hidden = !done.length;
   $("dn").textContent = done.length ? `(${done.length})` : "";
-  $("empty").hidden = open.length > 0;
-  document.title = open.length ? `Einkaufsliste (${open.length})` : "Einkaufsliste";
+  $("empty").hidden = allOpen.length > 0;
+  document.title = allOpen.length ? `Einkaufsliste (${allOpen.length})` : "Einkaufsliste";
   if (location.hash === "#angebote") renderDeals();
 }
 
@@ -82,8 +99,10 @@ async function addFromText(text) {
     if (open.has(k)) { skipped++; continue; }
     open.add(k);
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    await backend.save(id, { name: it.name, qty: it.qty, cat: it.cat, by: myName || "", via: "app", done: false, at: Date.now() });
-    added.push(it.name);
+    const doc = { name: it.name, qty: it.qty, cat: it.cat, by: myName || "", via: "app", done: false, at: Date.now() };
+    if (it.shop) doc.shop = it.shop;
+    await backend.save(id, doc);
+    added.push(it.shop ? `${it.name} (${it.shop})` : it.name);
   }
   if (added.length) $("live").innerHTML = `Hinzugefügt: <b>${esc(added.join(", "))}</b>${skipped ? ` · ${skipped} schon auf der Liste` : ""}`;
   else $("live").textContent = skipped ? "Steht schon alles drauf." : "Nichts erkannt – versuch's nochmal.";
@@ -188,6 +207,31 @@ function setupSpeech() {
 function showName() { $("whoami").textContent = myName || "(noch kein Name)"; $("name").value = myName; }
 function setName(n) { myName = n.trim().slice(0, 30); store.set("name", myName); showName(); render(); }
 
+// ---------- Markt zuordnen ----------
+let pickFor = null;
+function openShopPicker(id, it) {
+  pickFor = id;
+  $("pickTitle").textContent = `Wo gibt es „${it.name}“?`;
+  $("pickList").innerHTML = STORES.map((st) =>
+    `<button type="button" data-shop="${esc(st.name)}" class="${it.shop === st.name ? "on" : ""}" style="--c:${esc(st.color)}">${esc(st.name)}</button>`).join("") +
+    `<button type="button" data-shop="" class="clear">Kein Markt</button>`;
+  $("shopPick").showModal();
+}
+$("pickList").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-shop]");
+  if (!b || !pickFor) return;
+  backend.patch(pickFor, { shop: b.dataset.shop });
+  $("shopPick").close();
+  pickFor = null;
+});
+$("pickClose").onclick = () => $("shopPick").close();
+$("filters").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-f]");
+  if (!b) return;
+  shopFilter = b.dataset.f;
+  render();
+});
+
 // ---------- Ereignisse ----------
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-a]");
@@ -195,6 +239,7 @@ document.addEventListener("click", (e) => {
   const id = b.closest("li").dataset.id;
   const it = items.get(id);
   if (!it) return;
+  if (b.dataset.a === "s") { openShopPicker(id, it); return; }
   if (b.dataset.a === "t") backend.patch(id, { done: !it.done, doneAt: Date.now() });
   else { lastDel = [id, { ...it }]; backend.remove(id); toast(`„${it.name}“ entfernt`, true); }
 });
